@@ -9,6 +9,7 @@ import {
   Settings, Mail, RefreshCw, CheckCircle,
   XCircle, Clock, Search, Send, Play, Server,
   CreditCard, Eye, EyeOff, ExternalLink, IndianRupee, ArrowUpRight, TrendingUp,
+  Menu,
 } from "lucide-react";
 
 // =============================================================
@@ -102,6 +103,7 @@ interface RevenueData {
 export default function LicenseDashboard() {
   const router = useRouter();
   const [theme, setTheme] = useState<"dark" | "light">("light");
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   
   useEffect(() => {
     const savedTheme = localStorage.getItem("license-theme") as "dark" | "light";
@@ -426,10 +428,20 @@ export default function LicenseDashboard() {
   // =============================================================
   return (
     <div className={theme}>
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-zinc-100 to-slate-100 text-slate-800 dark:from-zinc-950 dark:via-slate-900 dark:to-zinc-950 dark:text-slate-100 flex font-sans transition-colors duration-300">
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-zinc-100 to-slate-100 text-slate-800 dark:from-zinc-950 dark:via-slate-900 dark:to-zinc-950 dark:text-slate-100 flex font-sans transition-colors duration-300 relative overflow-x-hidden">
+
+        {/* Backdrop for mobile */}
+        {isSidebarOpen && (
+          <div
+            onClick={() => setIsSidebarOpen(false)}
+            className="fixed inset-0 z-40 bg-black/45 backdrop-blur-sm lg:hidden transition-opacity duration-300 animate-fade-in"
+          />
+        )}
 
         {/* ── Sidebar ── */}
-        <aside className="w-64 bg-white/85 dark:bg-zinc-900/60 backdrop-blur-xl border-r border-slate-200 dark:border-zinc-800/80 flex flex-col shrink-0 transition-colors duration-300">
+        <aside className={`fixed lg:static inset-y-0 left-0 z-50 w-64 bg-white/85 dark:bg-zinc-900/60 backdrop-blur-xl border-r border-slate-200 dark:border-zinc-800/80 flex flex-col shrink-0 transition-transform duration-300 ease-in-out ${
+          isSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        }`}>
           {/* Logo */}
           <div className="flex items-center gap-3 px-6 py-6 border-b border-slate-200 dark:border-zinc-800/80">
             <div className="w-10 h-10 bg-gradient-to-tr from-indigo-500 to-violet-600 rounded-xl flex items-center justify-center shadow-[0_0_15px_rgba(99,102,241,0.4)]">
@@ -448,14 +460,17 @@ export default function LicenseDashboard() {
               return (
                 <button
                   key={tab}
-                  onClick={() => setActiveTab(tab)}
+                  onClick={() => {
+                    setActiveTab(tab);
+                    setIsSidebarOpen(false);
+                  }}
                   className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm transition-all duration-200 ${
                     isActive
                       ? "bg-indigo-50 dark:bg-indigo-500/10 border-l-2 border-indigo-650 dark:border-indigo-500 text-indigo-655 dark:text-white font-semibold"
                       : "text-slate-555 hover:bg-slate-100/80 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-zinc-800/40 dark:hover:text-zinc-100 hover:translate-x-1"
                   }`}
                 >
-                  <Icon size={16} className={isActive ? "text-indigo-655 dark:text-indigo-405 animate-pulse" : "text-slate-400 dark:text-zinc-500"} />
+                  <Icon size={16} className={isActive ? "text-indigo-655 dark:text-indigo-405 animate-pulse" : "text-slate-400 dark:text-zinc-555"} />
                   {label}
                 </button>
               );
@@ -481,7 +496,7 @@ export default function LicenseDashboard() {
             {/* Theme Switcher Button */}
             <button
               onClick={toggleTheme}
-              className="w-full mb-2 flex items-center justify-between px-4 py-2 text-xs font-bold text-slate-650 dark:text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 bg-slate-105 dark:bg-zinc-950/20 hover:bg-indigo-50/80 dark:hover:bg-indigo-500/10 border border-slate-200 dark:border-zinc-850 hover:border-indigo-200 dark:hover:border-indigo-500/20 rounded-xl transition-all duration-200 shadow-sm"
+              className="w-full mb-2 flex items-center justify-between px-4 py-2 text-xs font-bold text-slate-655 dark:text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 bg-slate-105 dark:bg-zinc-950/20 hover:bg-indigo-50/80 dark:hover:bg-indigo-500/10 border border-slate-200 dark:border-zinc-850 hover:border-indigo-200 dark:hover:border-indigo-500/20 rounded-xl transition-all duration-200 shadow-sm"
             >
               <span className="flex items-center gap-2">
                 {theme === "dark" ? "🌙 Dark Mode" : "☀️ Light Mode"}
@@ -490,7 +505,10 @@ export default function LicenseDashboard() {
             </button>
 
             <button
-              onClick={handleLogout}
+              onClick={() => {
+                handleLogout();
+                setIsSidebarOpen(false);
+              }}
               className="w-full flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-slate-500 dark:text-zinc-400 hover:text-red-655 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border border-transparent hover:border-red-200 dark:hover:border-red-500/20 rounded-xl transition-all duration-205"
             >
               <LogOut size={14} />
@@ -500,25 +518,42 @@ export default function LicenseDashboard() {
         </aside>
 
         {/* ── Main Content ── */}
-        <main className="flex-1 p-8 overflow-y-auto space-y-8 relative">
+        <main className="flex-1 p-4 md:p-8 overflow-y-auto space-y-6 md:space-y-8 relative w-full">
+
+          {/* Mobile Top Header Bar */}
+          <div className="lg:hidden flex items-center justify-between bg-white/80 dark:bg-zinc-900/80 border border-slate-200 dark:border-zinc-800/80 px-4 py-3 rounded-2xl backdrop-blur-md shadow-sm mb-2">
+            <button
+              onClick={() => setIsSidebarOpen(true)}
+              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-300 transition-colors animate-pulse"
+            >
+              <Menu size={20} />
+            </button>
+            <div className="flex items-center gap-2">
+              <Shield size={18} className="text-indigo-655 dark:text-indigo-400" />
+              <span className="font-bold text-sm text-slate-800 dark:text-white">License Manager</span>
+            </div>
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-650 flex items-center justify-center font-bold text-white text-xs uppercase shadow-sm">
+              {admin?.name ? admin.name[0] : "SA"}
+            </div>
+          </div>
         
         {/* ========== DASHBOARD TAB ========== */}
         {activeTab === "dashboard" && (
-          <div className="space-y-8">
+          <div className="space-y-6 md:space-y-8">
             <div>
-              <h1 className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-slate-900 via-slate-805 to-slate-700 dark:from-white dark:via-zinc-200 dark:to-zinc-400 tracking-tight">Dashboard</h1>
-              <p className="text-slate-500 dark:text-zinc-400 text-sm mt-1">System-wide license and subscriber insights</p>
+              <h1 className="text-2xl md:text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-slate-900 via-slate-805 to-slate-700 dark:from-white dark:via-zinc-200 dark:to-zinc-400 tracking-tight">Dashboard</h1>
+              <p className="text-slate-500 dark:text-zinc-400 text-xs md:text-sm mt-1">System-wide license and subscriber insights</p>
             </div>
 
             {/* KPI Cards */}
             {loading ? (
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 {[1,2,3,4].map(i => (
                   <div key={i} className="bg-white dark:bg-zinc-900/40 border border-slate-202 dark:border-zinc-800/50 rounded-3xl p-6 animate-pulse h-32" />
                 ))}
               </div>
             ) : stats && (
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 {[
                   { label: "Total Users", value: stats.total, icon: Users, color: "from-blue-500/10 to-indigo-500/5 text-blue-600 border-blue-500/20 dark:from-blue-500/20 dark:to-indigo-500/10 dark:text-blue-400 dark:border-blue-500/20 hover:shadow-blue-500/5", glow: "rgba(59,130,246,0.15)", lightGlow: "rgba(59,130,246,0.06)" },
                   { label: "Verified", value: stats.verifiedCount, icon: CheckCircle, color: "from-emerald-500/10 to-teal-500/5 text-emerald-600 border-emerald-500/20 dark:from-emerald-500/20 dark:to-teal-505 dark:text-emerald-400 dark:border-emerald-500/20 hover:shadow-emerald-500/5", glow: "rgba(16,185,129,0.15)", lightGlow: "rgba(16,185,129,0.06)" },
@@ -875,7 +910,7 @@ export default function LicenseDashboard() {
 
             {/* Stats Row */}
             {stats && (
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 {[
                   { label: "Total Subscribers", value: stats.total, color: "text-slate-900 dark:text-white bg-white dark:bg-zinc-900/40 border-slate-202 dark:border-zinc-800/40" },
                   { label: "Verified Licenses", value: stats.verifiedCount, color: "text-emerald-600 dark:text-emerald-450 bg-white dark:bg-zinc-900/40 border-slate-202 dark:border-zinc-800/40 shadow-[0_4px_20px_rgba(16,185,129,0.03)] dark:shadow-[0_4px_20px_rgba(16,185,129,0.05)]" },
@@ -1786,7 +1821,7 @@ export default function LicenseDashboard() {
             </div>
 
             {/* Org Info Strip */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
               <div className="bg-slate-50 dark:bg-zinc-950/40 border border-slate-200 dark:border-zinc-800/60 rounded-xl px-3 py-2">
                 <p className="text-[9px] text-slate-400 dark:text-zinc-500 font-bold uppercase tracking-wider">Plan</p>
                 {selectedOrg.planType === "FREE_TRIAL" ? (
@@ -1822,7 +1857,7 @@ export default function LicenseDashboard() {
             </div>
 
             {/* Stats Row */}
-            <div className="grid grid-cols-3 gap-2 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-4">
               {[
                 { label: "Members", value: selectedOrg._count?.members || 0, color: "text-indigo-600 dark:text-indigo-400" },
                 { label: "Active SIMs", value: selectedOrg._count?.registeredSIMs || 0, color: "text-emerald-600 dark:text-emerald-400" },
@@ -1836,22 +1871,22 @@ export default function LicenseDashboard() {
             </div>
 
             {/* Members Section */}
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-3 gap-2 sm:gap-0">
               <p className="text-xs font-bold text-slate-700 dark:text-zinc-200 uppercase tracking-wider">Members ({selectedOrg.members?.length || 0})</p>
-              <div className="relative">
+              <div className="relative w-full sm:w-auto">
                 <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
                 <input
                   type="text"
                   value={orgMemberSearch}
                   onChange={e => setOrgMemberSearch(e.target.value)}
                   placeholder="Search member..."
-                  className="pl-7 pr-3 py-1.5 bg-slate-50 dark:bg-zinc-950/60 border border-slate-200 dark:border-zinc-800/80 rounded-xl text-slate-900 dark:text-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent placeholder-slate-400 dark:placeholder-zinc-600 w-44 shadow-inner"
+                  className="pl-7 pr-3 py-1.5 bg-slate-50 dark:bg-zinc-950/60 border border-slate-200 dark:border-zinc-800/80 rounded-xl text-slate-900 dark:text-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent placeholder-slate-400 dark:placeholder-zinc-600 w-full sm:w-44 shadow-inner"
                 />
               </div>
             </div>
 
             {/* Members List */}
-            <div className="flex-1 overflow-y-auto space-y-1.5 min-h-[120px] pr-1">
+            <div className="flex-1 overflow-y-auto space-y-2 min-h-[120px] pr-1">
               {(selectedOrg.members?.filter(m =>
                 m.user.name.toLowerCase().includes(orgMemberSearch.toLowerCase()) ||
                 m.user.email.toLowerCase().includes(orgMemberSearch.toLowerCase())
@@ -1863,31 +1898,31 @@ export default function LicenseDashboard() {
                   m.user.email.toLowerCase().includes(orgMemberSearch.toLowerCase())
                 ).map(member => {
                   const roleBadge: Record<string, string> = {
-                    OWNER: "bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-500/30",
-                    ADMIN: "bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30",
+                    OWNER: "bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-305 border-indigo-200 dark:border-indigo-500/30",
+                    ADMIN: "bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-303 border-amber-200 dark:border-amber-500/30",
                     MEMBER: "bg-slate-50 dark:bg-zinc-800/30 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700/50",
                   };
                   return (
-                    <div key={member.id} className="flex items-center justify-between bg-slate-50/60 dark:bg-zinc-950/20 border border-slate-100 dark:border-zinc-800/40 rounded-xl px-3 py-2.5 hover:bg-slate-100/60 dark:hover:bg-zinc-800/30 transition-all">
+                    <div key={member.id} className="flex flex-col sm:flex-row sm:items-center justify-between bg-slate-50/60 dark:bg-zinc-950/20 border border-slate-100 dark:border-zinc-800/40 rounded-xl p-3 sm:px-3 sm:py-2.5 hover:bg-slate-100/60 dark:hover:bg-zinc-800/30 transition-all gap-3 sm:gap-0 animate-fade-in">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-500/10 to-purple-500/5 dark:from-indigo-500/20 dark:to-purple-500/10 border border-indigo-100 dark:border-indigo-500/20 flex items-center justify-center text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                        <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-500/10 to-purple-500/5 dark:from-indigo-500/20 dark:to-purple-500/10 border border-indigo-100 dark:border-indigo-500/20 flex items-center justify-center text-xs font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
                           {member.user.name ? member.user.name[0].toUpperCase() : "U"}
                         </div>
-                        <div>
-                          <p className="text-slate-900 dark:text-white font-semibold text-xs">{member.user.name}</p>
-                          <p className="text-slate-500 dark:text-zinc-500 text-[10px]">{member.user.email}</p>
+                        <div className="truncate">
+                          <p className="text-slate-900 dark:text-white font-semibold text-xs truncate">{member.user.name}</p>
+                          <p className="text-slate-555 dark:text-zinc-500 text-[10px] truncate">{member.user.email}</p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3 text-right shrink-0">
-                        <div className="text-right">
-                          <p className="text-[9px] text-slate-400 dark:text-zinc-500 uppercase tracking-wider font-bold">Start</p>
+                      <div className="flex items-center justify-between sm:justify-end gap-4 border-t sm:border-0 border-slate-100 dark:border-zinc-800/40 pt-2.5 sm:pt-0 shrink-0">
+                        <div className="text-left sm:text-right">
+                          <p className="text-[9px] text-slate-400 dark:text-zinc-550 uppercase tracking-wider font-bold">Start</p>
                           <p className="text-[10px] text-slate-700 dark:text-zinc-300 font-semibold">{new Date(member.joinedAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</p>
                         </div>
-                        <div className="text-right">
-                          <p className="text-[9px] text-slate-400 dark:text-zinc-500 uppercase tracking-wider font-bold">End</p>
+                        <div className="text-left sm:text-right">
+                          <p className="text-[9px] text-slate-400 dark:text-zinc-555 uppercase tracking-wider font-bold">End</p>
                           <p className="text-[10px] font-semibold">
                             {selectedOrg.subscriptionEndDate
-                              ? <span className={new Date(selectedOrg.subscriptionEndDate) < new Date() ? "text-rose-500" : "text-emerald-600 dark:text-emerald-400"}>{new Date(selectedOrg.subscriptionEndDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</span>
+                              ? <span className={new Date(selectedOrg.subscriptionEndDate) < new Date() ? "text-rose-505" : "text-emerald-600 dark:text-emerald-400"}>{new Date(selectedOrg.subscriptionEndDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</span>
                               : <span className="text-slate-400 dark:text-zinc-500">∞</span>
                             }
                           </p>
