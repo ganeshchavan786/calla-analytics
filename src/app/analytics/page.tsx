@@ -1856,9 +1856,224 @@ export default function Analytics1Page() {
           };
         }).filter(e => e["Avg Talk Time (Min)"] > 0);
 
+        // ── Mobile Call Analysis calculations ──
+        // Group calls by employee (importedBy)
+        const empMap: { [userId: string]: { name: string; mobile: string; outgoing: number; incoming: number; total: number } } = {};
+        for (const call of calls) {
+          const uid = call.importedBy?.id || "unknown";
+          const name = call.importedBy?.name || "Unknown";
+          const mobile = call.importedBy?.mobileNumber || "";
+          if (!empMap[uid]) empMap[uid] = { name, mobile, outgoing: 0, incoming: 0, total: 0 };
+          empMap[uid].total++;
+          if (call.callType === "OUTGOING") empMap[uid].outgoing++;
+          if (call.callType === "INCOMING") empMap[uid].incoming++;
+        }
+        const empList = Object.values(empMap);
+
+        const topDialer = empList.length > 0 ? empList.reduce((a, b) => b.outgoing > a.outgoing ? b : a, empList[0]) : null;
+        const topAnswered = empList.length > 0 ? empList.reduce((a, b) => b.incoming > a.incoming ? b : a, empList[0]) : null;
+        const topCaller = empList.length > 0 ? empList.reduce((a, b) => b.total > a.total ? b : a, empList[0]) : null;
+
+        // ── Total Call Duration Analysis calculations ──
+        // Highest total duration per employee (incoming + outgoing connected)
+        const empDurMap: { [uid: string]: { name: string; mobile: string; totalDur: number } } = {};
+        for (const call of calls) {
+          if (call.duration <= 0) continue;
+          const uid = call.importedBy?.id || "unknown";
+          const name = call.importedBy?.name || "Unknown";
+          const mobile = call.importedBy?.mobileNumber || "";
+          if (!empDurMap[uid]) empDurMap[uid] = { name, mobile, totalDur: 0 };
+          empDurMap[uid].totalDur += call.duration;
+        }
+        const empDurList = Object.values(empDurMap);
+        const highestDurEmp = empDurList.length > 0 ? empDurList.reduce((a, b) => b.totalDur > a.totalDur ? b : a, empDurList[0]) : null;
+
+        // Longest single call
+        const connectedCalls = calls.filter(c => c.duration > 0);
+        const longestCall = connectedCalls.length > 0 ? connectedCalls.reduce((a, b) => b.duration > a.duration ? b : a, connectedCalls[0]) : null;
+
+        // ── Average Call Duration Analysis calculations ──
+        const incomingConnected = calls.filter(c => c.callType === "INCOMING" && c.duration > 0);
+        const outgoingConnected = calls.filter(c => c.callType === "OUTGOING" && c.duration > 0);
+        const allConnected = calls.filter(c => c.duration > 0);
+        const uniqueDays = new Set(calls.map(c => new Date(c.date).toDateString())).size;
+
+        const avgIncoming = incomingConnected.length > 0
+          ? Math.round(incomingConnected.reduce((a, c) => a + c.duration, 0) / incomingConnected.length) : 0;
+        const avgOutgoing = outgoingConnected.length > 0
+          ? Math.round(outgoingConnected.reduce((a, c) => a + c.duration, 0) / outgoingConnected.length) : 0;
+        const avgPerCall = allConnected.length > 0
+          ? Math.round(allConnected.reduce((a, c) => a + c.duration, 0) / allConnected.length) : 0;
+        const avgPerDay = uniqueDays > 0
+          ? Math.round(allConnected.reduce((a, c) => a + c.duration, 0) / uniqueDays) : 0;
+
         return (
           <div className="space-y-6 animate-fadeIn">
-            
+
+            {/* ── 3 Analysis Cards Row ── */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+              {/* 1. Mobile Call Analysis */}
+              <div className="bg-white rounded-xl border border-gray-150 p-5 shadow-sm space-y-3">
+                <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
+                  <span className="text-lg">📱</span>
+                  <h3 className="text-sm font-bold text-gray-800">Mobile Call Analysis</h3>
+                </div>
+
+                {/* Top Dialer */}
+                <div className="border border-amber-100 rounded-lg p-3 bg-amber-50/30">
+                  <p className="text-[11px] font-bold text-amber-700 uppercase tracking-wide mb-1.5 flex items-center gap-1">
+                    <span className="w-1 h-4 bg-amber-400 rounded-full inline-block" />
+                    Top Dialer
+                  </p>
+                  {topDialer && topDialer.outgoing > 0 ? (
+                    <>
+                      <p className="text-sm font-semibold text-gray-800">{topDialer.name} {topDialer.mobile ? `(+91-${topDialer.mobile})` : ""}</p>
+                      <p className="text-xs text-gray-500 mt-0.5">Dialed Calls : <span className="font-bold text-gray-700">{topDialer.outgoing}</span></p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-sm font-semibold text-gray-500">Not Applicable</p>
+                      <p className="text-xs text-gray-400 mt-0.5">Dialed Calls : Not Applicable</p>
+                    </>
+                  )}
+                </div>
+
+                {/* Top Answered */}
+                <div className="border border-amber-100 rounded-lg p-3 bg-amber-50/30">
+                  <p className="text-[11px] font-bold text-amber-700 uppercase tracking-wide mb-1.5 flex items-center gap-1">
+                    <span className="w-1 h-4 bg-amber-400 rounded-full inline-block" />
+                    Top Answered
+                  </p>
+                  {topAnswered && topAnswered.incoming > 0 ? (
+                    <>
+                      <p className="text-sm font-semibold text-gray-800">{topAnswered.name} {topAnswered.mobile ? `(+91-${topAnswered.mobile})` : ""}</p>
+                      <p className="text-xs text-gray-500 mt-0.5">Received Calls : <span className="font-bold text-gray-700">{topAnswered.incoming}</span></p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-sm font-semibold text-gray-500">Not Applicable</p>
+                      <p className="text-xs text-gray-400 mt-0.5">Received Calls : Not Applicable</p>
+                    </>
+                  )}
+                </div>
+
+                {/* Top Caller */}
+                <div className="border border-amber-100 rounded-lg p-3 bg-amber-50/30">
+                  <p className="text-[11px] font-bold text-amber-700 uppercase tracking-wide mb-1.5 flex items-center gap-1">
+                    <span className="w-1 h-4 bg-amber-400 rounded-full inline-block" />
+                    Top Caller
+                  </p>
+                  {topCaller && topCaller.total > 0 ? (
+                    <>
+                      <p className="text-sm font-semibold text-gray-800">{topCaller.name} {topCaller.mobile ? `(+91-${topCaller.mobile})` : ""}</p>
+                      <p className="text-xs text-gray-500 mt-0.5">Total Calls : <span className="font-bold text-gray-700">{topCaller.total}</span> (Incoming + Outgoing)</p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-sm font-semibold text-gray-500">Not Applicable</p>
+                      <p className="text-xs text-gray-400 mt-0.5">Total Calls : Not Applicable</p>
+                    </>
+                  )}
+                </div>
+
+                <p className="text-[10px] text-gray-400 flex items-start gap-1 pt-1">
+                  <span className="text-amber-400 mt-0.5">ℹ</span>
+                  Highest total number of outgoing (dialed), incoming (answered) or both (caller) among all employees.
+                </p>
+              </div>
+
+              {/* 2. Total Call Duration Analysis */}
+              <div className="bg-white rounded-xl border border-gray-150 p-5 shadow-sm space-y-3">
+                <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
+                  <span className="text-lg">⏱️</span>
+                  <h3 className="text-sm font-bold text-gray-800">Total Call Duration Analysis</h3>
+                </div>
+
+                {/* Highest Total Duration */}
+                <div className="border border-amber-100 rounded-lg p-3 bg-amber-50/30">
+                  <p className="text-[11px] font-bold text-amber-700 uppercase tracking-wide mb-1.5 flex items-center gap-1">
+                    <span className="w-1 h-4 bg-amber-400 rounded-full inline-block" />
+                    Highest Total Duration
+                  </p>
+                  {highestDurEmp ? (
+                    <>
+                      <p className="text-sm font-semibold text-gray-800">{highestDurEmp.name} {highestDurEmp.mobile ? `(+91-${highestDurEmp.mobile})` : ""}</p>
+                      <p className="text-xs text-gray-500 mt-0.5">Duration : <span className="font-bold text-gray-700">{formatHMS(highestDurEmp.totalDur)}</span></p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-sm font-semibold text-gray-500">Not Applicable</p>
+                      <p className="text-xs text-gray-400 mt-0.5">Duration : —</p>
+                    </>
+                  )}
+                </div>
+
+                {/* Longest Single Call */}
+                <div className="border border-amber-100 rounded-lg p-3 bg-amber-50/30">
+                  <p className="text-[11px] font-bold text-amber-700 uppercase tracking-wide mb-1.5 flex items-center gap-1">
+                    <span className="w-1 h-4 bg-amber-400 rounded-full inline-block" />
+                    Longest Duration
+                  </p>
+                  {longestCall ? (
+                    <>
+                      <p className="text-sm font-semibold text-gray-800">{longestCall.importedBy?.name || "Unknown"} {longestCall.importedBy?.mobileNumber ? `(+91-${longestCall.importedBy.mobileNumber})` : ""}</p>
+                      <p className="text-xs text-gray-500 mt-0.5">Duration : <span className="font-bold text-gray-700">{formatHMS(longestCall.duration)}</span> ({longestCall.callType === "OUTGOING" ? "Outgoing" : "Incoming"})</p>
+                      <p className="text-xs text-gray-500 mt-0.5">Call To : <span className="font-semibold text-gray-700">{longestCall.contactName || "Unknown"} ({longestCall.mobileNumber})</span></p>
+                      <p className="text-xs text-gray-500 mt-0.5">Call Time : <span className="font-semibold text-gray-700">{new Date(longestCall.date).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span></p>
+                      <div className="mt-1.5">{renderCallTypeBadge(longestCall.callType)}</div>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-sm font-semibold text-gray-500">Not Applicable</p>
+                      <p className="text-xs text-gray-400 mt-0.5">Duration : —</p>
+                    </>
+                  )}
+                </div>
+
+                <p className="text-[10px] text-gray-400 flex items-start gap-1 pt-1">
+                  <span className="text-amber-400 mt-0.5">ℹ</span>
+                  Highest total call duration (Incoming and Outgoing) among all employees and longest call duration (Incoming or Outgoing) from one mobile number among all.
+                </p>
+              </div>
+
+              {/* 3. Average Call Duration Analysis */}
+              <div className="bg-white rounded-xl border border-gray-150 p-5 shadow-sm space-y-3">
+                <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
+                  <span className="text-lg">💻</span>
+                  <h3 className="text-sm font-bold text-gray-800">Average Call Duration Analysis of Connected Calls</h3>
+                </div>
+
+                {[
+                  { label: "Average Duration per Incoming Call", value: avgIncoming, count: incomingConnected.length },
+                  { label: "Average Duration per Outgoing Call", value: avgOutgoing, count: outgoingConnected.length },
+                  { label: "Average Duration per Call", value: avgPerCall, count: allConnected.length },
+                  { label: "Average Duration per Day", value: avgPerDay, count: uniqueDays, unit: "days" },
+                ].map((item) => (
+                  <div key={item.label} className="border border-amber-100 rounded-lg p-3 bg-amber-50/30">
+                    <p className="text-[11px] font-bold text-amber-700 uppercase tracking-wide mb-1 flex items-center gap-1">
+                      <span className="w-1 h-4 bg-amber-400 rounded-full inline-block" />
+                      {item.label}
+                    </p>
+                    {item.value > 0 ? (
+                      <p className="text-sm font-semibold text-gray-700">
+                        {formatHMS(item.value)}
+                        <span className="text-xs font-normal text-gray-400 ml-1">(Total {item.unit || "Calls"} : {item.count})</span>
+                      </p>
+                    ) : (
+                      <p className="text-sm text-gray-400">Not Applicable</p>
+                    )}
+                  </div>
+                ))}
+
+                <p className="text-[10px] text-gray-400 flex items-start gap-1 pt-1">
+                  <span className="text-amber-400 mt-0.5">ℹ</span>
+                  Average call duration of Connected Calls (Incoming and Outgoing) among all employees, (i) per Call (ii) per Day.
+                </p>
+              </div>
+
+            </div>
+
             {/* Daily Trends Area Chart */}
             <div className="bg-white rounded-xl border border-gray-150 p-5 shadow-sm space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-gray-100 pb-3 gap-2">
