@@ -1858,12 +1858,11 @@ export default function Analytics1Page() {
 
         // ── Mobile Call Analysis calculations ──
         // Group calls by employee (importedBy)
-        const empMap: { [userId: string]: { name: string; mobile: string; outgoing: number; incoming: number; total: number } } = {};
+        const empMap: { [userId: string]: { name: string; outgoing: number; incoming: number; total: number } } = {};
         for (const call of calls) {
           const uid = call.importedBy?.id || "unknown";
           const name = call.importedBy?.name || "Unknown";
-          const mobile = call.importedBy?.mobileNumber || "";
-          if (!empMap[uid]) empMap[uid] = { name, mobile, outgoing: 0, incoming: 0, total: 0 };
+          if (!empMap[uid]) empMap[uid] = { name, outgoing: 0, incoming: 0, total: 0 };
           empMap[uid].total++;
           if (call.callType === "OUTGOING") empMap[uid].outgoing++;
           if (call.callType === "INCOMING") empMap[uid].incoming++;
@@ -1876,13 +1875,12 @@ export default function Analytics1Page() {
 
         // ── Total Call Duration Analysis calculations ──
         // Highest total duration per employee (incoming + outgoing connected)
-        const empDurMap: { [uid: string]: { name: string; mobile: string; totalDur: number } } = {};
+        const empDurMap: { [uid: string]: { name: string; totalDur: number } } = {};
         for (const call of calls) {
           if (call.duration <= 0) continue;
           const uid = call.importedBy?.id || "unknown";
           const name = call.importedBy?.name || "Unknown";
-          const mobile = call.importedBy?.mobileNumber || "";
-          if (!empDurMap[uid]) empDurMap[uid] = { name, mobile, totalDur: 0 };
+          if (!empDurMap[uid]) empDurMap[uid] = { name, totalDur: 0 };
           empDurMap[uid].totalDur += call.duration;
         }
         const empDurList = Object.values(empDurMap);
@@ -1928,7 +1926,7 @@ export default function Analytics1Page() {
                   </p>
                   {topDialer && topDialer.outgoing > 0 ? (
                     <>
-                      <p className="text-sm font-semibold text-gray-800">{topDialer.name} {topDialer.mobile ? `(+91-${topDialer.mobile})` : ""}</p>
+                      <p className="text-sm font-semibold text-gray-800">{topDialer.name}</p>
                       <p className="text-xs text-gray-500 mt-0.5">Dialed Calls : <span className="font-bold text-gray-700">{topDialer.outgoing}</span></p>
                     </>
                   ) : (
@@ -1947,7 +1945,7 @@ export default function Analytics1Page() {
                   </p>
                   {topAnswered && topAnswered.incoming > 0 ? (
                     <>
-                      <p className="text-sm font-semibold text-gray-800">{topAnswered.name} {topAnswered.mobile ? `(+91-${topAnswered.mobile})` : ""}</p>
+                      <p className="text-sm font-semibold text-gray-800">{topAnswered.name}</p>
                       <p className="text-xs text-gray-500 mt-0.5">Received Calls : <span className="font-bold text-gray-700">{topAnswered.incoming}</span></p>
                     </>
                   ) : (
@@ -1966,7 +1964,7 @@ export default function Analytics1Page() {
                   </p>
                   {topCaller && topCaller.total > 0 ? (
                     <>
-                      <p className="text-sm font-semibold text-gray-800">{topCaller.name} {topCaller.mobile ? `(+91-${topCaller.mobile})` : ""}</p>
+                      <p className="text-sm font-semibold text-gray-800">{topCaller.name}</p>
                       <p className="text-xs text-gray-500 mt-0.5">Total Calls : <span className="font-bold text-gray-700">{topCaller.total}</span> (Incoming + Outgoing)</p>
                     </>
                   ) : (
@@ -1998,7 +1996,7 @@ export default function Analytics1Page() {
                   </p>
                   {highestDurEmp ? (
                     <>
-                      <p className="text-sm font-semibold text-gray-800">{highestDurEmp.name} {highestDurEmp.mobile ? `(+91-${highestDurEmp.mobile})` : ""}</p>
+                      <p className="text-sm font-semibold text-gray-800">{highestDurEmp.name}</p>
                       <p className="text-xs text-gray-500 mt-0.5">Duration : <span className="font-bold text-gray-700">{formatHMS(highestDurEmp.totalDur)}</span></p>
                     </>
                   ) : (
@@ -2017,7 +2015,7 @@ export default function Analytics1Page() {
                   </p>
                   {longestCall ? (
                     <>
-                      <p className="text-sm font-semibold text-gray-800">{longestCall.importedBy?.name || "Unknown"} {longestCall.importedBy?.mobileNumber ? `(+91-${longestCall.importedBy.mobileNumber})` : ""}</p>
+                      <p className="text-sm font-semibold text-gray-800">{longestCall.importedBy?.name || "Unknown"}</p>
                       <p className="text-xs text-gray-500 mt-0.5">Duration : <span className="font-bold text-gray-700">{formatHMS(longestCall.duration)}</span> ({longestCall.callType === "OUTGOING" ? "Outgoing" : "Incoming"})</p>
                       <p className="text-xs text-gray-500 mt-0.5">Call To : <span className="font-semibold text-gray-700">{longestCall.contactName || "Unknown"} ({longestCall.mobileNumber})</span></p>
                       <p className="text-xs text-gray-500 mt-0.5">Call Time : <span className="font-semibold text-gray-700">{new Date(longestCall.date).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span></p>
