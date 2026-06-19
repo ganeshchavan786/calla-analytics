@@ -43,7 +43,7 @@
     "next": "14.2.5",
     "next-swagger-doc": "^0.4.1",
     "node-cron": "^3.0.3",
-    "nodemailer": "^6.9.13",
+    "nodemailer": "^9.0.1",
     "pusher": "^5.2.0",
     "pusher-js": "^8.4.0",
     "razorpay": "^2.9.6",
